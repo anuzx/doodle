@@ -1,0 +1,48 @@
+import type { CustomWebSocket } from "types";
+import { ROOM } from "../store";
+
+export const handleChat = (data: any, ws: CustomWebSocket) => {
+  const userId = ws.userId;
+  const { message, roomId } = data;
+
+  if (!roomId) {
+    ws.send(
+      JSON.stringify({
+        event: "ERROR",
+        data: {
+          message: "roomId is required",
+        },
+      }),
+    );
+    return;
+  }
+
+  const user = ROOM[roomId]!.find((u) => u.id === userId);
+
+  if (!user) {
+    ws.send(
+      JSON.stringify({
+        event: "ERROR",
+        data: {
+          message: "user not found",
+        },
+      }),
+    );
+    return;
+  }
+
+  ROOM[roomId]?.forEach(({ ws: clientWs }) => {
+    clientWs.send(
+      JSON.stringify({
+        event: "CHAT",
+        data: {
+          chat: {
+            message,
+            userId,
+            username: user?.username,
+          },
+        },
+      }),
+    );
+  });
+};

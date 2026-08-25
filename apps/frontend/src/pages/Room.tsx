@@ -1,4 +1,4 @@
-import { useEffect, type FC } from "react";
+import { useEffect, useRef, type FC } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useWS } from "../context/WsContext";
 import Home from "./Home";
@@ -11,7 +11,9 @@ const Room: FC = () => {
   const roomId = searchParams.get("roomId");
   const { ws, users, connect } = useWS();
   const username = localStorage.getItem("name");
+  const wsRef = useRef<WebSocket | null>(null);
 
+  wsRef.current = ws;
   const handleCopy = async () => {
     await navigator.clipboard.writeText(
       `http://localhost:5173/room?roomId=${roomId}`,
@@ -28,6 +30,7 @@ const Room: FC = () => {
   if (!username || !roomId) {
     return <Home />;
   }
+
   return (
     <div className="flex justify-center items-center h-screen">
       <div className="flex items-stretch">
@@ -46,7 +49,7 @@ const Room: FC = () => {
             </button>
           </div>
         </div>
-        <ChatBox />
+        <ChatBox ws={wsRef.current} roomId={roomId} />
       </div>
     </div>
   );

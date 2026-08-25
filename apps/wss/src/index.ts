@@ -3,6 +3,7 @@ import { handleJoin } from "./events/join-room";
 import { ROOM } from "./store";
 import type { CustomWebSocket } from "types";
 import { handleGameStart } from "./events/game-start";
+import { handleChat } from "./events/chat";
 
 const wss = new WebSocketServer({ port: 3000 });
 
@@ -25,6 +26,10 @@ wss.on("connection", (ws: CustomWebSocket) => {
         break;
       case "START":
         handleGameStart(data, ws);
+        break;
+      case "CHAT":
+        handleChat(data, ws);
+        break;
     }
   });
 
@@ -51,7 +56,10 @@ wss.on("connection", (ws: CustomWebSocket) => {
           clientWs.send(
             JSON.stringify({
               event: "ADMIN_CHANGED",
-              data: { userId: newAdmin!.id },
+              data: {
+                newAdmin_userId: newAdmin!.id,
+                newAdmin_username: newAdmin?.username,
+              },
             }),
           );
         });

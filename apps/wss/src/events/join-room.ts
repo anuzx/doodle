@@ -15,6 +15,7 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
         },
       }),
     );
+    return 
   }
 
   if (!ROOM[roomId]) {
@@ -36,7 +37,7 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
       ws,
       type: userType,
       point: 0,
-      position: roomId.length,
+      position: ROOM[roomId].length,
     });
   }
 
@@ -50,7 +51,7 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
             username,
             type: userType,
             point: 0,
-            position: roomId.length,
+            position: ROOM[roomId]!.length,
           },
         },
       }),
@@ -61,6 +62,7 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
     JSON.stringify({
       event: "INITIAL_STATE",
       data: {
+        userId,
         users: ROOM[roomId].map(({ ws: _, ...rest }) => rest),
       },
     }),
