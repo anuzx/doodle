@@ -2,6 +2,7 @@ import { WebSocketServer } from "ws";
 import { handleJoin } from "./events/join-room";
 import { ROOM } from "./store";
 import type { CustomWebSocket } from "types";
+import { handleGameStart } from "./events/game-start";
 
 const wss = new WebSocketServer({ port: 3000 });
 
@@ -19,10 +20,11 @@ wss.on("connection", (ws: CustomWebSocket) => {
     const { event, data } = parsed;
 
     switch (event) {
-      case "JOIN": {
+      case "JOIN":
         handleJoin(data, ws);
         break;
-      }
+      case "START":
+        handleGameStart(data, ws);
     }
   });
 

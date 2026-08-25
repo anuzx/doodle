@@ -4,7 +4,8 @@ type SafeUser = {
   id: string;
   username: string;
   type: string;
-  points: number;
+  point: number;
+  position:number
 };
 
 type WsContextType = {

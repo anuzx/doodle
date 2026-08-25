@@ -35,7 +35,8 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
       username,
       ws,
       type: userType,
-      points: 0,
+      point: 0,
+      position: roomId.length,
     });
   }
 
@@ -49,6 +50,7 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
             username,
             type: userType,
             point: 0,
+            position: roomId.length,
           },
         },
       }),
