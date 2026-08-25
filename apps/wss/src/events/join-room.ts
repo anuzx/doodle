@@ -1,5 +1,5 @@
 import { ROOM } from "../store";
-import type { CustomWebSocket } from "../type";
+import type { CustomWebSocket } from "types";
 
 export const handleJoin = (data: any, ws: CustomWebSocket) => {
   const { roomId, username } = data;
@@ -27,6 +27,8 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
 
   const userType = isFirst ? "admin" : "member";
 
+  ws.type = userType;
+
   if (!alreadyPresent) {
     ROOM[roomId].push({
       id: userId,
@@ -46,6 +48,7 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
             id: userId,
             username,
             type: userType,
+            point: 0,
           },
         },
       }),

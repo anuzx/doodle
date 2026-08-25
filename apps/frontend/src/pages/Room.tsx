@@ -1,31 +1,30 @@
 import { useEffect, type FC } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useWS } from "../context/WsContext";
 import Home from "./Home";
 
 const Room: FC = () => {
   const [searchParams] = useSearchParams();
   const roomId = searchParams.get("roomId");
-  const { ws, users, connect, disconnect } = useWS();
+  const { ws, users, connect } = useWS();
   const username = localStorage.getItem("name");
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(
-      `http://localhost:5173/room/?roomId=${roomId}`,
+      `http://localhost:5173/room?roomId=${roomId}`,
     );
     alert("copied !!");
   };
 
   useEffect(() => {
-    if (!ws) {
+    if (!ws && username && roomId) {
       connect(roomId, username);
     }
   }, []);
 
   if (!username || !roomId) {
-    return <Home/>;
+    return <Home />;
   }
-
   return (
     <div className="flex-col justify-center items-center">
       <div className="w-2xl h-100 bg-amber-50 border-2 border-bg-black ">

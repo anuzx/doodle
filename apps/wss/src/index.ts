@@ -1,7 +1,7 @@
 import { WebSocketServer } from "ws";
 import { handleJoin } from "./events/join-room";
 import { ROOM } from "./store";
-import type { CustomWebSocket } from "./type";
+import type { CustomWebSocket } from "types";
 
 const wss = new WebSocketServer({ port: 3000 });
 
@@ -28,26 +28,43 @@ wss.on("connection", (ws: CustomWebSocket) => {
 
   ws.on("close", () => {
     const userId = ws.userId;
+    const role = ws.type;
 
-    if (!userId) {
+    if (!userId || !role) {
       return;
     }
 
     for (const roomId in ROOM) {
-      ROOM[roomId] = ROOM[roomId]!.filter((u) => u.ws != ws);
+      const room = ROOM[roomId];
+      if (!room) continue;
 
-      console.log(`User ${userId} removed from board ${roomId}`);
+      ROOM[roomId] = room.filter((u) => u.id !== userId);
+
+      if (role === "admin" && ROOM[roomId].length > 0) {
+        const newAdmin = ROOM[roomId][0];
+        newAdmin!.type = "admin";
+        newAdmin!.ws.type = "admin";
+
+        ROOM[roomId].forEach(({ ws: clientWs }) => {
+          clientWs.send(
+            JSON.stringify({
+              event: "ADMIN_CHANGED",
+              data: { userId: newAdmin!.id },
+            }),
+          );
+        });
+      }
 
       ROOM[roomId].forEach(({ ws: clientWs }) => {
         clientWs.send(
           JSON.stringify({
             event: "LEAVE",
-            data: {
-              userId,
-            },
+            data: { userId },
           }),
         );
       });
+
+      console.log(`User ${userId} removed from room ${roomId}`);
     }
   });
 });

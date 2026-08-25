@@ -37,7 +37,7 @@ export const WsProvider = ({ children }) => {
       socket.send(
         JSON.stringify({
           event: "JOIN",
-          data: { roomId, username},
+          data: { roomId, username },
         }),
       );
     };
@@ -53,6 +53,11 @@ export const WsProvider = ({ children }) => {
       }
       if (event === "LEAVE") {
         setUsers((prev) => prev.filter((u) => u.id !== data.userId));
+      }
+      if (event === "ADMIN_CHANGED") {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === data.userId ? { ...u, type: "admin" } : u)),
+        );
       }
     };
 
