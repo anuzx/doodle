@@ -17,6 +17,13 @@ const Room: FC = () => {
   const username = localStorage.getItem("name");
   const wsRef = useRef<WebSocket | null>(null);
   const [start, setStart] = useState<boolean>(false);
+  const [gameSettings, setGameSettings] = useState({
+    players: "8",
+    drawtime: "80",
+    rounds: "3",
+    wordCount: "3",
+    hints: "1",
+  });
 
   wsRef.current = ws;
   const handleCopy = async () => {
@@ -39,13 +46,29 @@ const Room: FC = () => {
   return (
     <div className="flex justify-center items-center h-screen">
       <div className="flex flex-col">
-        <RoundBar />
+        <RoundBar gameSettings={gameSettings}/>
         <div className="flex items-stretch gap-2">
           <LeaderBoard users={users} />
           <div className="flex flex-col items-center">
-            {start ? <Canvas /> : <Game />}
+            {start ? (
+              <Canvas />
+            ) : (
+              <Game
+                gameSettings={gameSettings}
+                setGameSettings={setGameSettings}
+              />
+            )}
             <div className="mt-2 flex w-full">
-              {start ? <Tool /> : <Button fxn={handleCopy} />}
+              {start ? (
+                <Tool />
+              ) : (
+                <Button
+                  fxn={handleCopy}
+                  ws={wsRef.current}
+                  setStart={setStart}
+                  gameSetting={gameSettings}
+                />
+              )}
             </div>
           </div>
           <ChatBox ws={wsRef.current} roomId={roomId} />
