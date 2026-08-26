@@ -31,7 +31,7 @@ const ChatBox = ({ ws, roomId }) => {
             >
               <div
                 className={`w-full px-3 py-1.5 ${
-                  isOwn ? "bg-gray-200" : "bg-white border"
+                  isOwn ? "bg-gray-200" : "bg-white"
                 }`}
               >
                 <p className="text-sm">

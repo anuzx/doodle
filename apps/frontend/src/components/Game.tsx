@@ -1,0 +1,62 @@
+import players from "../assets/setting_1.gif";
+import drawtime from "../assets/setting_2.gif";
+import rounds from "../assets/setting_3.gif";
+import wordcount from "../assets/setting_4.gif";
+import hint from "../assets/setting_5.gif";
+
+const settings = [
+  {
+    icon: players,
+    label: "Players",
+    options: [
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+    ],
+  },
+  {
+    icon: drawtime,
+    label: "Drawtime",
+    options: ["30", "60", "80", "100", "120"],
+  },
+  {
+    icon: rounds,
+    label: "Rounds",
+    options: ["2", "3", "4", "5", "6", "7", "8"],
+  },
+  { icon: wordcount, label: "Word Count", options: ["3", "4", "5", "6"] },
+  { icon: hint, label: "Hints", options: ["0", "1", "2", "3", "4", "5"] },
+];
+
+const Game = () => {
+  return (
+    <div className="flex-col w-3xl h-[65vh] bg-neutral-700 border-2 border-black p-2">
+      {settings.map((s) => (
+        <div key={s.label} className="my-2 flex items-center justify-between">
+          <div className="flex items-center">
+            <img src={s.icon} />
+            <span className="text-white px-2">{s.label}</span>
+          </div>
+          <select className="bg-white px-2 py-1 w-32">
+            {s.options.map((opt) => (
+              <option key={opt}>{opt}</option>
+            ))}
+          </select>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default Game;
