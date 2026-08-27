@@ -1,5 +1,5 @@
 import type { CustomWebSocket } from "types";
-import { ROOM } from "../store";
+import { ROOMS } from "../store";
 
 export const handleChat = (data: any, ws: CustomWebSocket) => {
   const userId = ws.userId;
@@ -17,7 +17,12 @@ export const handleChat = (data: any, ws: CustomWebSocket) => {
     return;
   }
 
-  const user = ROOM[roomId]!.find((u) => u.id === userId);
+  const room = ROOMS[roomId];
+  if (!room) {
+    return;
+  }
+
+  const user = room.users.find((u) => u.id === userId);
 
   if (!user) {
     ws.send(
@@ -31,7 +36,7 @@ export const handleChat = (data: any, ws: CustomWebSocket) => {
     return;
   }
 
-  ROOM[roomId]?.forEach(({ ws: clientWs }) => {
+  room.users.forEach(({ ws: clientWs }) => {
     clientWs.send(
       JSON.stringify({
         event: "CHAT",

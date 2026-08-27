@@ -16,3 +16,16 @@ export interface User {
   position: number;
   turn?: boolean;
 }
+
+export interface StrokeData {
+  points: { x: number; y: number }[];
+  color: string;
+  width: number;
+  userId: string;
+}
+
+export interface RoomState {
+  users: User[];
+  strokes: StrokeData[];
+  activeDrawerId: string | null;
+}

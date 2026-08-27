@@ -1,9 +1,10 @@
 import { WebSocketServer } from "ws";
 import { handleJoin } from "./events/join-room";
-import { ROOM } from "./store";
+import { ROOMS } from "./store";
 import type { CustomWebSocket } from "types";
 import { handleGameStart } from "./events/game-start";
 import { handleChat } from "./events/chat";
+import { handleStroke } from "./events/stroke";
 
 const wss = new WebSocketServer({ port: 3000 });
 
@@ -30,6 +31,9 @@ wss.on("connection", (ws: CustomWebSocket) => {
       case "CHAT":
         handleChat(data, ws);
         break;
+      case "STROKE":
+        handleStroke(data, ws);
+        break;
     }
   });
 
@@ -41,18 +45,18 @@ wss.on("connection", (ws: CustomWebSocket) => {
       return;
     }
 
-    for (const roomId in ROOM) {
-      const room = ROOM[roomId];
+    for (const roomId in ROOMS) {
+      const room = ROOMS[roomId];
       if (!room) continue;
 
-      ROOM[roomId] = room.filter((u) => u.id !== userId);
+      room.users = room.users.filter((u) => u.id !== userId);
 
-      if (role === "admin" && ROOM[roomId].length > 0) {
-        const newAdmin = ROOM[roomId][0];
+      if (role === "admin" && room.users.length > 0) {
+        const newAdmin = room.users[0];
         newAdmin!.type = "admin";
         newAdmin!.ws.type = "admin";
 
-        ROOM[roomId].forEach(({ ws: clientWs }) => {
+        room.users.forEach(({ ws: clientWs }) => {
           clientWs.send(
             JSON.stringify({
               event: "ADMIN_CHANGED",
@@ -65,7 +69,7 @@ wss.on("connection", (ws: CustomWebSocket) => {
         });
       }
 
-      ROOM[roomId].forEach(({ ws: clientWs }) => {
+      room.users.forEach(({ ws: clientWs }) => {
         clientWs.send(
           JSON.stringify({
             event: "LEAVE",
