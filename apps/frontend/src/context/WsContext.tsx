@@ -14,6 +14,13 @@ type Chat = {
   message: string;
 };
 
+type Stroke = {
+  points: { x: number; y: number }[];
+  color: string;
+  width: number;
+  userId: string;
+};
+
 type WsContextType = {
   ws: WebSocket | null;
   userId: string;
@@ -21,17 +28,18 @@ type WsContextType = {
   connect: (roomId: string, username: string) => void;
   disconnect: () => void;
   chat: Chat[];
+  strokes: Stroke[];
+  activeDrawerId: string | null;
+  gameStarted: boolean;
 };
 
 const WsContext = React.createContext<WsContextType | null>(null);
 
 export const useWS = () => {
   const context = useContext(WsContext);
-
   if (!context) {
     throw new Error("useWs must be within a WsProvider");
   }
-
   return context;
 };
 
@@ -40,6 +48,9 @@ export const WsProvider = ({ children }) => {
   const [users, setUsers] = useState<SafeUser[]>([]);
   const [chat, setChat] = useState<Chat[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [activeDrawerId, setActiveDrawerId] = useState<string | null>(null);
+  const [gameStarted, setGameStarted] = useState<boolean>(false);
 
   const connect = useCallback((roomId: string, username: string) => {
     const socket = new WebSocket("ws://localhost:3000");
@@ -59,6 +70,8 @@ export const WsProvider = ({ children }) => {
       if (event === "INITIAL_STATE") {
         setUsers(data.users);
         setUserId(data.userId);
+        setStrokes(data.strokes || []);
+        setActiveDrawerId(data.activeDrawerId);
       }
       if (event === "JOIN") {
         setUsers((prev) => [...prev, data.user]);
@@ -74,6 +87,27 @@ export const WsProvider = ({ children }) => {
       if (event === "CHAT") {
         setChat((prev) => [...prev, data.chat]);
       }
+      if (event === "STROKE") {
+        setStrokes((prev) => [...prev, data.stroke]);
+      }
+      if (event === "UNDO") {
+        setStrokes((prev) => {
+          const idx = prev.findLastIndex((s) => s.userId === data.userId);
+          if (idx === -1) return prev;
+          return [...prev.slice(0, idx), ...prev.slice(idx + 1)];
+        });
+      }
+      if (event === "CANCEL") {
+        setStrokes([]);
+      }
+      if (event === "DRAW_TURN") {
+        setActiveDrawerId(data.activeDrawerId);
+      }
+      if (event === "GAME_STARTED") {
+        setStrokes([]);
+        setActiveDrawerId(data.activeDrawerId);
+        setGameStarted(true);
+      }
     };
 
     setWs(socket);
@@ -83,11 +117,24 @@ export const WsProvider = ({ children }) => {
     ws?.close();
     setWs(null);
     setUsers([]);
+    setStrokes([]);
+    setActiveDrawerId(null);
+    setGameStarted(false);
   }, [ws]);
 
   return (
     <WsContext.Provider
-      value={{ ws, users, connect, disconnect, chat, userId }}
+      value={{
+        ws,
+        users,
+        connect,
+        disconnect,
+        chat,
+        userId,
+        strokes,
+        activeDrawerId,
+        gameStarted,
+      }}
     >
       {children}
     </WsContext.Provider>

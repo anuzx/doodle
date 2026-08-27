@@ -1,9 +1,9 @@
 import {
   useRef,
   useCallback,
+  useEffect,
   useImperativeHandle,
   forwardRef,
-  useState,
 } from "react";
 import { useWS } from "../context/WsContext";
 import { useSearchParams } from "react-router-dom";
@@ -12,6 +12,7 @@ interface Stroke {
   points: { x: number; y: number }[];
   color: string;
   width: number;
+  userId: string;
 }
 
 interface CanvasProps {
@@ -25,23 +26,9 @@ const Canvas = forwardRef<{ clear: () => void; undo: () => void }, CanvasProps>(
     const roomId = searchParams.get("roomId");
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isDrawing = useRef(false);
-    const [strokes, setStrokes] = useState<Stroke[]>([]);
     const currentPoints = useRef<{ x: number; y: number }[]>([]);
-    const { ws } = useWS();
-
-    ws?.send(
-      JSON.stringify({
-        event: "STROKE",
-        data: {
-          roomId,
-          stroke: {
-            points: strokes.map((s) => s.points),
-            color: strokeColor,
-            width: strokeWidth,
-          },
-        },
-      }),
-    );
+    const { ws, strokes, activeDrawerId, userId } = useWS();
+    const isMyTurn = activeDrawerId === userId;
 
     const redraw = useCallback(() => {
       const canvas = canvasRef.current;
@@ -63,16 +50,46 @@ const Canvas = forwardRef<{ clear: () => void; undo: () => void }, CanvasProps>(
         }
         ctx.stroke();
       }
-    }, []);
+    }, [strokes]);
+
+    useEffect(() => {
+      redraw();
+    }, [redraw]);
+
+    const sendStroke = useCallback(
+      (stroke: { points: { x: number; y: number }[]; color: string; width: number }) => {
+        if (!ws || !roomId) return;
+        ws.send(
+          JSON.stringify({
+            event: "STROKE",
+            data: {
+              roomId,
+              stroke,
+            },
+          }),
+        );
+      },
+      [ws, roomId],
+    );
 
     useImperativeHandle(ref, () => ({
       clear: () => {
-        setStrokes([]);
-        redraw();
+        if (!ws || !roomId) return;
+        ws.send(
+          JSON.stringify({
+            event: "CANCEL",
+            data: { roomId },
+          }),
+        );
       },
       undo: () => {
-        setStrokes((prevStroke) => prevStroke.slice(0, -1));
-        redraw();
+        if (!ws || !roomId) return;
+        ws.send(
+          JSON.stringify({
+            event: "UNDO",
+            data: { roomId },
+          }),
+        );
       },
     }));
 
@@ -91,14 +108,14 @@ const Canvas = forwardRef<{ clear: () => void; undo: () => void }, CanvasProps>(
           width={768}
           height={488}
           onPointerDown={(e) => {
+            if (!isMyTurn) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             isDrawing.current = true;
             currentPoints.current = [getPoint(e)];
           }}
           onPointerMove={(e) => {
-            if (!isDrawing.current) return;
+            if (!isDrawing.current || !isMyTurn) return;
             currentPoints.current.push(getPoint(e));
-            // Draw incrementally for performance
             const ctx = e.currentTarget.getContext("2d");
             if (!ctx || currentPoints.current.length < 2) return;
             const pts = currentPoints.current;
@@ -114,16 +131,13 @@ const Canvas = forwardRef<{ clear: () => void; undo: () => void }, CanvasProps>(
             ctx.stroke();
           }}
           onPointerUp={() => {
-            if (!isDrawing.current) return;
+            if (!isDrawing.current || !isMyTurn) return;
             isDrawing.current = false;
-            setStrokes((s) => [
-              ...s,
-              {
-                points: [...currentPoints.current],
-                color: strokeColor,
-                width: strokeWidth,
-              },
-            ]);
+            sendStroke({
+              points: [...currentPoints.current],
+              color: strokeColor,
+              width: strokeWidth,
+            });
             currentPoints.current = [];
           }}
           style={{ width: "100%", height: "100%", touchAction: "none" }}

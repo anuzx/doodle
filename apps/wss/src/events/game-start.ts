@@ -13,17 +13,29 @@ export const handleGameStart = (data: any, ws: CustomWebSocket) => {
   const user = room.users.find((u) => u.id === userId);
   if (!user || user.type !== "admin") return;
 
-  // Reset strokes for new game
   room.strokes = [];
-  room.activeDrawerId = userId;
+  room.activeDrawerId = room.users.at(-1)?.id!;
 
-  // Broadcast GAME_STARTED to all users
   room.users.forEach(({ ws: clientWs }) => {
-    clientWs.send(JSON.stringify({
-      event: "GAME_STARTED",
-      data: {
-        activeDrawerId: room.activeDrawerId,
-      },
-    }));
+    clientWs.send(
+      JSON.stringify({
+        event: "GAME_STARTED",
+        data: {
+          activeDrawerId: room.activeDrawerId,
+        },
+      }),
+    );
+  });
+
+  room.users.forEach(({ ws: clientWs }) => {
+    clientWs.send(
+      JSON.stringify({
+        event: "DRAW_TURN",
+        data: {
+          activeDrawerId: room.activeDrawerId,
+          username: user.username,
+        },
+      }),
+    );
   });
 };

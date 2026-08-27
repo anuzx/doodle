@@ -5,6 +5,8 @@ import type { CustomWebSocket } from "types";
 import { handleGameStart } from "./events/game-start";
 import { handleChat } from "./events/chat";
 import { handleStroke } from "./events/stroke";
+import { handleUndo } from "./events/undo";
+import { handleCancel } from "./events/cancel";
 
 const wss = new WebSocketServer({ port: 3000 });
 
@@ -33,6 +35,12 @@ wss.on("connection", (ws: CustomWebSocket) => {
         break;
       case "STROKE":
         handleStroke(data, ws);
+        break;
+      case "UNDO":
+        handleUndo(data, ws);
+        break;
+      case "CANCEL":
+        handleCancel(data, ws);
         break;
     }
   });
@@ -64,6 +72,18 @@ wss.on("connection", (ws: CustomWebSocket) => {
                 newAdmin_userId: newAdmin!.id,
                 newAdmin_username: newAdmin?.username,
               },
+            }),
+          );
+        });
+      }
+
+      if (room.activeDrawerId === userId) {
+        room.activeDrawerId = null;
+        room.users.forEach(({ ws: clientWs }) => {
+          clientWs.send(
+            JSON.stringify({
+              event: "DRAW_TURN",
+              data: { activeDrawerId: null, username: null },
             }),
           );
         });

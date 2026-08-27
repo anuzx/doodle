@@ -7,10 +7,12 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
   ws.userId = userId;
 
   if (!roomId) {
-    ws.send(JSON.stringify({
-      event: "ERROR",
-      data: { message: "roomId is required" },
-    }));
+    ws.send(
+      JSON.stringify({
+        event: "ERROR",
+        data: { message: "roomId is required" },
+      }),
+    );
     return;
   }
 
@@ -35,26 +37,32 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
 
   // Broadcast JOIN to everyone
   room.users.forEach(({ ws: clientWs }) => {
-    clientWs.send(JSON.stringify({
-      event: "JOIN",
-      data: {
-        user: {
-          id: userId,
-          username,
-          type: userType,
-          point: 0,
-          position: room.users.length,
+    clientWs.send(
+      JSON.stringify({
+        event: "JOIN",
+        data: {
+          user: {
+            id: userId,
+            username,
+            type: userType,
+            point: 0,
+            position: room.users.length,
+          },
         },
-      },
-    }));
+      }),
+    );
   });
 
   // Send initial state to joining user
-  ws.send(JSON.stringify({
-    event: "INITIAL_STATE",
-    data: {
-      userId,
-      users: room.users.map(({ ws: _, ...rest }) => rest),
-    },
-  }));
+  ws.send(
+    JSON.stringify({
+      event: "INITIAL_STATE",
+      data: {
+        userId,
+        users: room.users.map(({ ws: _, ...rest }) => rest),
+        strokes: room.strokes,
+        activeDrawerId: room.activeDrawerId,
+      },
+    }),
+  );
 };

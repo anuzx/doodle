@@ -20,7 +20,7 @@ const Home: FC = () => {
       return;
     }
     localStorage.setItem("name", name);
-    const newRoomId = roomId(); // generate random ID
+    const newRoomId = roomId();
     navigate(`/room?roomId=${newRoomId}`);
   };
 

@@ -15,3 +15,17 @@ export const ROOMS: Record<string, RoomState> = {
    }
    */
 };
+
+export const words = [
+  // 3 letters
+  "cat", "dog", "sun", "run", "car", "map", "red", "box",
+
+  // 4 letters
+  "tree", "book", "fish", "moon", "star", "game", "home", "blue",
+
+  // 5 letters
+  "apple", "grape", "chair", "house", "plant", "water", "bread", "smile",
+
+  // 6 letters
+  "banana", "orange", "guitar", "rabbit", "castle", "flower", "planet", "school"
+];

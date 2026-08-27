@@ -4,7 +4,7 @@ export type userType = "member" | "admin";
 
 export interface CustomWebSocket extends WebSocket {
   userId: string;
-  type: "member" | "admin";
+  type: userType;
 }
 
 export interface User {
