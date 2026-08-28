@@ -3,7 +3,7 @@ import drawtime from "../assets/setting_2.gif";
 import rounds from "../assets/setting_3.gif";
 import wordcount from "../assets/setting_4.gif";
 import hint from "../assets/setting_5.gif";
-import language from "../assets/setting_0.gif"
+import language from "../assets/setting_0.gif";
 
 const settings = [
   {
@@ -16,7 +16,7 @@ const settings = [
     key: "language" as const,
     icon: language,
     label: "Language",
-    options:["English"]
+    options: ["English"],
   },
   {
     key: "drawtime" as const,
