@@ -3,10 +3,12 @@ import { handleJoin } from "./events/join-room";
 import { ROOMS } from "./store";
 import type { CustomWebSocket } from "types";
 import { handleGameStart } from "./events/game-start";
-import { handleChat } from "./events/chat";
+import { handleChat, endTurn } from "./events/chat";
 import { handleStroke } from "./events/stroke";
 import { handleUndo } from "./events/undo";
-import { handleCancel } from "./events/cancel";
+import { handleClear } from "./events/clear";
+import { handleWordSelect } from "./events/word-select";
+import { handleNextTurn } from "./events/next-turn";
 
 const wss = new WebSocketServer({ port: 3000 });
 
@@ -14,11 +16,11 @@ wss.on("connection", (ws: CustomWebSocket) => {
   console.log("ws server connected...");
   ws.on("message", (raw) => {
     let parsed;
-
     try {
       parsed = JSON.parse(raw.toString());
     } catch (error) {
       console.log("invalid message");
+      return;
     }
 
     const { event, data } = parsed;
@@ -39,8 +41,14 @@ wss.on("connection", (ws: CustomWebSocket) => {
       case "UNDO":
         handleUndo(data, ws);
         break;
-      case "CANCEL":
-        handleCancel(data, ws);
+      case "CLEAR":
+        handleClear(data, ws);
+        break;
+      case "WORD_SELECTED":
+        handleWordSelect(data, ws);
+        break;
+      case "NEXT_TURN":
+        handleNextTurn(data, ws);
         break;
     }
   });
@@ -48,10 +56,9 @@ wss.on("connection", (ws: CustomWebSocket) => {
   ws.on("close", () => {
     const userId = ws.userId;
     const role = ws.type;
+    const username = ws.username;
 
-    if (!userId || !role) {
-      return;
-    }
+    if (!userId || !role) return;
 
     for (const roomId in ROOMS) {
       const room = ROOMS[roomId];
@@ -78,22 +85,25 @@ wss.on("connection", (ws: CustomWebSocket) => {
       }
 
       if (room.activeDrawerId === userId) {
+        if (room.phase === "drawing" || room.phase === "word_selection") {
+          endTurn(room, roomId);
+        } else if (room.phase === "turn_end" && room.autoAdvanceTimer) {
+          clearTimeout(room.autoAdvanceTimer);
+          room.autoAdvanceTimer = null;
+        }
         room.activeDrawerId = null;
-        room.users.forEach(({ ws: clientWs }) => {
-          clientWs.send(
-            JSON.stringify({
-              event: "DRAW_TURN",
-              data: { activeDrawerId: null, username: null },
-            }),
-          );
-        });
       }
+
+      const leaveChat = {
+        type: "system",
+        message: `${username || "A user"} left the room`,
+      };
 
       room.users.forEach(({ ws: clientWs }) => {
         clientWs.send(
           JSON.stringify({
             event: "LEAVE",
-            data: { userId },
+            data: { userId, chat: leaveChat },
           }),
         );
       });

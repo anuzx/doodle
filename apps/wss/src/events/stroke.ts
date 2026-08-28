@@ -4,10 +4,8 @@ import { ROOMS } from "../store";
 export const handleStroke = (data: any, ws: CustomWebSocket) => {
   const { roomId, stroke } = data;
   const userId = ws.userId;
-
   const room = ROOMS[roomId];
   if (!room) return;
-
   if (room.activeDrawerId !== userId) {
     ws.send(
       JSON.stringify({
@@ -17,16 +15,13 @@ export const handleStroke = (data: any, ws: CustomWebSocket) => {
     );
     return;
   }
-
   const strokeData = {
     points: stroke.points,
     color: stroke.color,
     width: stroke.width,
     userId,
   };
-
   room.strokes.push(strokeData);
-
   room.users.forEach(({ ws: clientWs }) => {
     clientWs.send(
       JSON.stringify({

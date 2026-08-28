@@ -1,7 +1,7 @@
 import type { CustomWebSocket } from "types";
 import { ROOMS } from "../store";
 
-export const handleCancel = (data: any, ws: CustomWebSocket) => {
+export const handleClear = (data: any, ws: CustomWebSocket) => {
   const { roomId } = data;
   const userId = ws.userId;
 
@@ -23,7 +23,7 @@ export const handleCancel = (data: any, ws: CustomWebSocket) => {
   room.users.forEach(({ ws: clientWs }) => {
     clientWs.send(
       JSON.stringify({
-        event: "CANCEL",
+        event: "CLEAR",
         data: {},
       }),
     );

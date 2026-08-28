@@ -1,9 +1,9 @@
 import type { CustomWebSocket } from "types";
-import { ROOMS } from "../store";
+import { ROOMS, getRandomWords } from "../store";
 
 export const handleGameStart = (data: any, ws: CustomWebSocket) => {
   const userId = ws.userId;
-  const { roomId } = data;
+  const { roomId, gameSettings } = data;
 
   if (!roomId) return;
 
@@ -12,30 +12,67 @@ export const handleGameStart = (data: any, ws: CustomWebSocket) => {
 
   const user = room.users.find((u) => u.id === userId);
   if (!user || user.type !== "admin") return;
+  if (room.users.length < 2) return;
 
+  room.gameSettings = {
+    drawtime: parseInt(gameSettings?.drawtime) || 80,
+    rounds: parseInt(gameSettings?.rounds) || 3,
+    wordCount: parseInt(gameSettings?.wordCount) || 3,
+  };
+
+  room.totalRounds = room.gameSettings.rounds;
+  room.currentRound = 1;
   room.strokes = [];
-  room.activeDrawerId = room.users.at(-1)?.id!;
+  room.phase = "word_selection";
+
+  room.drawOrder = [...room.lateJoinersNextRound];
+  for (let i = room.users.length - 1; i >= 0; i--) {
+    const u = room.users[i]!;
+    if (!room.drawOrder.includes(u.id)) {
+      room.drawOrder.push(u.id);
+    }
+  }
+  room.drawIndex = 0;
+  room.lateJoinersNextRound = [];
+
+  room.users.forEach((u) => {
+    u.point = 0;
+  });
+
+  const firstDrawerId = room.drawOrder[room.drawIndex];
+  room.activeDrawerId = firstDrawerId!;
+
+  const wordOptions = getRandomWords(room.gameSettings.wordCount);
+  room.wordOptions = wordOptions;
+  room.currentWord = null;
+  room.guessedUsers = [];
+  room.strokes = [];
 
   room.users.forEach(({ ws: clientWs }) => {
     clientWs.send(
       JSON.stringify({
         event: "GAME_STARTED",
         data: {
-          activeDrawerId: room.activeDrawerId,
+          activeDrawerId: firstDrawerId,
+          drawOrder: room.drawOrder.map((id) => {
+            const u = room.users.find((u) => u.id === id);
+            return { id, username: u?.username };
+          }),
+          currentRound: room.currentRound,
+          totalRounds: room.totalRounds,
+          users: room.users.map(({ ws: _, ...rest }) => rest),
         },
       }),
     );
   });
 
-  room.users.forEach(({ ws: clientWs }) => {
-    clientWs.send(
+  const drawer = room.users.find((u) => u.id === firstDrawerId);
+  if (drawer) {
+    drawer.ws.send(
       JSON.stringify({
-        event: "DRAW_TURN",
-        data: {
-          activeDrawerId: room.activeDrawerId,
-          username: user.username,
-        },
+        event: "WORD_OPTIONS",
+        data: { words: wordOptions },
       }),
     );
-  });
+  }
 };

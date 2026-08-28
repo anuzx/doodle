@@ -26,13 +26,13 @@ const Button = ({ fxn, ws, gameSettings }) => {
       <button
         disabled={!isAdmin}
         onClick={handleStart}
-        className="bg-green-400 text-amber-50 p-2 hover:bg-green-500 flex-1 text-3xl font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+        className="bg-green-400 text-amber-50 p-2 hover:bg-green-500 flex-4 text-3xl font-bold disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Start!
       </button>
       <button
         onClick={fxn}
-        className="bg-blue-400 text-white p-2 hover:bg-blue-500 flex-1 text-3xl font-bold"
+        className="bg-blue-400 text-white p-2 hover:bg-blue-500 flex-2 text-3xl font-bold"
       >
         Invite
       </button>

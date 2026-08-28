@@ -5,6 +5,7 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
   const { roomId, username } = data;
   const userId = crypto.randomUUID();
   ws.userId = userId;
+  ws.username = username;
 
   if (!roomId) {
     ws.send(
@@ -17,7 +18,23 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
   }
 
   if (!ROOMS[roomId]) {
-    ROOMS[roomId] = { users: [], strokes: [], activeDrawerId: null };
+    ROOMS[roomId] = {
+      users: [],
+      strokes: [],
+      activeDrawerId: null,
+      phase: "lobby",
+      gameSettings: { drawtime: 80, rounds: 3, wordCount: 3 },
+      currentRound: 0,
+      totalRounds: 3,
+      currentWord: null,
+      wordOptions: [],
+      turnStartTime: null,
+      guessedUsers: [],
+      drawOrder: [],
+      drawIndex: 0,
+      lateJoinersNextRound: [],
+      autoAdvanceTimer: null,
+    };
   }
 
   const room = ROOMS[roomId];
@@ -26,16 +43,26 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
 
   ws.type = userType;
 
+  const userPosition = room.users.length;
+
   room.users.push({
     id: userId,
     username,
     ws,
     type: userType,
     point: 0,
-    position: room.users.length,
+    position: userPosition,
   });
 
-  // Broadcast JOIN to everyone
+  if (room.phase !== "lobby") {
+    room.lateJoinersNextRound.push(userId);
+  }
+
+  const joinChat = {
+    type: "system",
+    message: `${username} joined the room`,
+  };
+
   room.users.forEach(({ ws: clientWs }) => {
     clientWs.send(
       JSON.stringify({
@@ -46,14 +73,14 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
             username,
             type: userType,
             point: 0,
-            position: room.users.length,
+            position: userPosition,
           },
+          chat: joinChat,
         },
       }),
     );
   });
 
-  // Send initial state to joining user
   ws.send(
     JSON.stringify({
       event: "INITIAL_STATE",
@@ -62,6 +89,15 @@ export const handleJoin = (data: any, ws: CustomWebSocket) => {
         users: room.users.map(({ ws: _, ...rest }) => rest),
         strokes: room.strokes,
         activeDrawerId: room.activeDrawerId,
+        phase: room.phase,
+        gameSettings: room.gameSettings,
+        currentRound: room.currentRound,
+        totalRounds: room.totalRounds,
+        currentWord: room.currentWord,
+        wordOptions: room.wordOptions,
+        guessedUsers: room.guessedUsers,
+        drawOrder: room.drawOrder,
+        drawIndex: room.drawIndex,
       },
     }),
   );
